@@ -10,6 +10,7 @@ import com.nightowl.library.data.model.ReservationSort
 import com.nightowl.library.data.preferences.UserPreferencesRepository
 import com.nightowl.library.data.repository.ReservationRepository
 import com.nightowl.library.nightOwlApplication
+import com.nightowl.library.work.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -19,7 +20,8 @@ import kotlinx.coroutines.launch
 
 class ReservationsViewModel(
     private val reservationRepository: ReservationRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val reminderScheduler: ReminderScheduler
 ) : ViewModel() {
 
     val sort: StateFlow<ReservationSort> = userPreferencesRepository.preferences
@@ -53,6 +55,7 @@ class ReservationsViewModel(
     fun cancel(id: Int) {
         viewModelScope.launch {
             reservationRepository.deleteReservation(id)
+            reminderScheduler.cancelReservationReminder(id)
         }
     }
 
@@ -62,7 +65,8 @@ class ReservationsViewModel(
                 val container = nightOwlApplication().container
                 ReservationsViewModel(
                     reservationRepository = container.reservationRepository,
-                    userPreferencesRepository = container.userPreferencesRepository
+                    userPreferencesRepository = container.userPreferencesRepository,
+                    reminderScheduler = container.reminderScheduler
                 )
             }
         }
