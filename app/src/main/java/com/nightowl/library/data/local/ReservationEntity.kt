@@ -7,21 +7,21 @@ import com.nightowl.library.data.model.Reservation
 @Entity(tableName = "reservations")
 data class ReservationEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val zoneId: Int,
+    val seatId: Int,
+    val seatName: String,
     val zoneName: String,
-    val seat: String,
+    val studentName: String,
     val startHour: Int,
     val endHour: Int,
-    val studentName: String,
     val createdAt: Long = System.currentTimeMillis()
 )
 
 fun ReservationEntity.toReservation(): Reservation = Reservation(
     id = id,
-    zoneId = zoneId,
+    seatId = seatId,
+    seatName = seatName,
     zoneName = zoneName,
-    seat = seat,
+    studentName = studentName,
     startHour = startHour,
-    endHour = endHour,
-    studentName = studentName
+    endHour = endHour
 )

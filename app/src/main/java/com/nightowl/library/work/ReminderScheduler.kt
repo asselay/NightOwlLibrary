@@ -25,6 +25,7 @@ class ReminderScheduler(context: Context) {
             .setInitialDelay(delayUntilReminder(reservation.startHour), TimeUnit.MILLISECONDS)
             .setInputData(workDataOf(ReservationReminderWorker.KEY_RESERVATION_ID to reservation.id))
             .addTag(TAG_RESERVATION_REMINDER)
+            .addTag(workName(reservation.id))
             .build()
         workManager.enqueueUniqueWork(workName(reservation.id), ExistingWorkPolicy.REPLACE, request)
     }
@@ -45,6 +46,7 @@ class ReminderScheduler(context: Context) {
         val request = OneTimeWorkRequestBuilder<ReservationReminderWorker>()
             .setInitialDelay(TEST_DELAY_SECONDS, TimeUnit.SECONDS)
             .setInputData(workDataOf(ReservationReminderWorker.KEY_IS_TEST to true))
+            .addTag(TEST_WORK_NAME)
             .build()
         workManager.enqueueUniqueWork(TEST_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
     }

@@ -3,6 +3,7 @@ package com.nightowl.library.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -42,7 +43,15 @@ fun AppNavHost(
         ) {
             BookDetailScreen(
                 onBack = { navController.popBackStack() },
-                onFindSeat = { navController.navigate(Routes.ZONES) }
+                onFindSeat = {
+                    navController.navigate(Routes.ZONES) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
             )
         }
 
@@ -74,7 +83,7 @@ fun AppNavHost(
                         navController.popBackStack()
                     } else {
                         navController.navigate(Routes.MY_RESERVATIONS) {
-                            popUpTo(Routes.ZONES)
+                            popUpTo(navController.graph.findStartDestination().id)
                             launchSingleTop = true
                         }
                     }

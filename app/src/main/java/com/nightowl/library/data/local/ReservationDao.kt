@@ -9,24 +9,18 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ReservationDao {
 
-    @Query("SELECT * FROM reservations ORDER BY startHour ASC, zoneName ASC")
+    @Query("SELECT * FROM reservations ORDER BY startHour ASC, seatName ASC")
     fun observeAll(): Flow<List<ReservationEntity>>
 
     @Query("SELECT * FROM reservations WHERE id = :id")
     suspend fun getById(id: Int): ReservationEntity?
 
     @Query(
-        "SELECT COUNT(*) FROM reservations " +
-                "WHERE zoneId = :zoneId AND seat = :seat AND id != :excludeId " +
-                "AND :startHour < endHour AND :endHour > startHour"
+        "SELECT * FROM reservations " +
+                "WHERE seatId = :seatId AND id != :excludeId " +
+                "AND :startHour < endHour AND :endHour > startHour LIMIT 1"
     )
-    suspend fun countOverlapping(
-        zoneId: Int,
-        seat: String,
-        startHour: Int,
-        endHour: Int,
-        excludeId: Int
-    ): Int
+    suspend fun findConflict(seatId: Int, startHour: Int, endHour: Int, excludeId: Int): ReservationEntity?
 
     @Insert
     suspend fun insert(reservation: ReservationEntity): Long

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.nightowl.library.data.model.Seat
 import com.nightowl.library.data.model.Zone
 import com.nightowl.library.data.repository.LibraryRepository
 import com.nightowl.library.data.repository.ReservationRepository
@@ -16,9 +17,15 @@ import kotlinx.coroutines.flow.stateIn
 
 data class ZoneUi(
     val zone: Zone,
-    val totalSeats: Int,
+    val seats: List<Seat>,
+    val freeSeatIds: Set<Int>
+) {
+    val totalSeats: Int
+        get() = seats.size
+
     val freeSeats: Int
-)
+        get() = freeSeatIds.size
+}
 
 class ZonesViewModel(reservationRepository: ReservationRepository) : ViewModel() {
 
@@ -35,8 +42,10 @@ class ZonesViewModel(reservationRepository: ReservationRepository) : ViewModel()
             .map { zone ->
                 ZoneUi(
                     zone = zone,
-                    totalSeats = LibraryRepository.seats.count { it.zoneId == zone.id },
-                    freeSeats = LibraryRepository.freeSeats(zone.id, start, end, reservations).size
+                    seats = LibraryRepository.seats.filter { it.zoneId == zone.id },
+                    freeSeatIds = LibraryRepository.freeSeats(zone.id, start, end, reservations)
+                        .map { it.id }
+                        .toSet()
                 )
             }
     }.stateIn(
