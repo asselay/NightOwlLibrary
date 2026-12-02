@@ -11,12 +11,15 @@ import com.nightowl.library.data.model.Reservation
 import com.nightowl.library.data.model.Seat
 import com.nightowl.library.data.model.Zone
 import com.nightowl.library.data.model.formatHour
+import com.nightowl.library.data.preferences.UserPreferencesRepository
 import com.nightowl.library.data.repository.LibraryRepository
 import com.nightowl.library.data.repository.ReservationRepository
 import com.nightowl.library.nightOwlApplication
+import com.nightowl.library.work.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,7 +35,9 @@ data class ReserveUiState(
 
 class ReserveViewModel(
     savedStateHandle: SavedStateHandle,
-    private val reservationRepository: ReservationRepository
+    private val reservationRepository: ReservationRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val reminderScheduler: ReminderScheduler
 ) : ViewModel() {
 
     private val seatId: Int = checkNotNull(savedStateHandle.get<Int>("seatId"))
@@ -42,6 +47,8 @@ class ReserveViewModel(
     val seat: Seat? = LibraryRepository.getSeat(seatId)
 
     val zone: Zone? = seat?.let { LibraryRepository.getZone(it.zoneId) }
+
+    val nightMode: Boolean = LibraryRepository.nightMode.value
 
     val windowStart: Int = LibraryRepository.windowStart()
 
@@ -76,12 +83,20 @@ class ReserveViewModel(
         _state.update { it.copy(studentName = value, error = null) }
     }
 
-    fun onStartChange(value: Int) {
-        _state.update { it.copy(startHour = value, error = null) }
+    fun changeStart(delta: Int) {
+        _state.update {
+            val newStart = (it.startHour + delta).coerceIn(windowStart, windowEnd - 1)
+            val newEnd = if (it.endHour <= newStart) newStart + 1 else it.endHour
+            it.copy(startHour = newStart, endHour = newEnd, error = null)
+        }
     }
 
-    fun onEndChange(value: Int) {
-        _state.update { it.copy(endHour = value, error = null) }
+    fun changeEnd(delta: Int) {
+        _state.update {
+            val newEnd = (it.endHour + delta).coerceIn(windowStart + 1, windowEnd)
+            val newStart = if (it.startHour >= newEnd) newEnd - 1 else it.startHour
+            it.copy(startHour = newStart, endHour = newEnd, error = null)
+        }
     }
 
     fun submit() {
@@ -96,8 +111,7 @@ class ReserveViewModel(
             s.endHour <= s.startHour -> "The end time must be after the start time."
             s.startHour < windowStart || s.endHour > windowEnd ->
                 "Choose a time between ${formatHour(windowStart)} and ${formatHour(windowEnd)}."
-            LibraryRepository.nightMode.value && !currentZone.openAtNight ->
-                "${currentZone.name} is closed at night."
+            nightMode && !currentZone.openAtNight -> "${currentZone.name} is closed at night."
             else -> null
         }
         if (validationError != null || currentSeat == null || currentZone == null) {
@@ -121,26 +135,38 @@ class ReserveViewModel(
                 }
                 return@launch
             }
-            if (reservationId > 0) {
-                reservationRepository.updateReservation(
-                    Reservation(
-                        id = reservationId,
-                        seatId = currentSeat.id,
-                        seatName = currentSeat.name,
-                        zoneName = currentZone.name,
-                        studentName = s.studentName.trim(),
-                        startHour = s.startHour,
-                        endHour = s.endHour
-                    )
+            val savedReservation = if (reservationId > 0) {
+                val updated = Reservation(
+                    id = reservationId,
+                    seatId = currentSeat.id,
+                    seatName = currentSeat.name,
+                    zoneName = currentZone.name,
+                    studentName = s.studentName.trim(),
+                    startHour = s.startHour,
+                    endHour = s.endHour
                 )
+                reservationRepository.updateReservation(updated)
+                updated
             } else {
-                reservationRepository.addReservation(
+                val newId = reservationRepository.addReservation(
                     seat = currentSeat,
                     zone = currentZone,
                     studentName = s.studentName.trim(),
                     startHour = s.startHour,
                     endHour = s.endHour
                 )
+                Reservation(
+                    id = newId,
+                    seatId = currentSeat.id,
+                    seatName = currentSeat.name,
+                    zoneName = currentZone.name,
+                    studentName = s.studentName.trim(),
+                    startHour = s.startHour,
+                    endHour = s.endHour
+                )
+            }
+            if (userPreferencesRepository.preferences.first().remindersEnabled) {
+                reminderScheduler.scheduleReservationReminder(savedReservation)
             }
             _state.update { it.copy(isSaving = false, saved = true) }
         }
@@ -149,9 +175,12 @@ class ReserveViewModel(
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
+                val container = nightOwlApplication().container
                 ReserveViewModel(
                     savedStateHandle = createSavedStateHandle(),
-                    reservationRepository = nightOwlApplication().container.reservationRepository
+                    reservationRepository = container.reservationRepository,
+                    userPreferencesRepository = container.userPreferencesRepository,
+                    reminderScheduler = container.reminderScheduler
                 )
             }
         }
