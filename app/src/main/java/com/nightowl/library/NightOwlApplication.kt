@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.nightowl.library.di.AppContainer
+import com.nightowl.library.notifications.NotificationHelper
 
 class NightOwlApplication : Application() {
 
@@ -13,6 +14,7 @@ class NightOwlApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        NotificationHelper.createChannel(this)
     }
 }
 
