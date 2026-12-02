@@ -3,6 +3,7 @@ package com.nightowl.library.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -22,6 +23,7 @@ class UserPreferencesRepository(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val RESERVATION_SORT = stringPreferencesKey("reservation_sort")
+        val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data
@@ -33,7 +35,8 @@ class UserPreferencesRepository(private val context: Context) {
                 themeMode = ThemeMode.entries.firstOrNull { it.name == prefs[Keys.THEME_MODE] }
                     ?: ThemeMode.SYSTEM,
                 reservationSort = ReservationSort.entries.firstOrNull { it.name == prefs[Keys.RESERVATION_SORT] }
-                    ?: ReservationSort.BY_TIME
+                    ?: ReservationSort.BY_TIME,
+                remindersEnabled = prefs[Keys.REMINDERS_ENABLED] ?: false
             )
         }
 
@@ -43,5 +46,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setReservationSort(sort: ReservationSort) {
         context.dataStore.edit { it[Keys.RESERVATION_SORT] = sort.name }
+    }
+
+    suspend fun setRemindersEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.REMINDERS_ENABLED] = enabled }
     }
 }

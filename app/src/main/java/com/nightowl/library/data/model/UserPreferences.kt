@@ -13,5 +13,6 @@ enum class ReservationSort(val label: String) {
 
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val reservationSort: ReservationSort = ReservationSort.BY_TIME
+    val reservationSort: ReservationSort = ReservationSort.BY_TIME,
+    val remindersEnabled: Boolean = false
 )
