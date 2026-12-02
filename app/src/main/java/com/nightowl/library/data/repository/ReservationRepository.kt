@@ -29,18 +29,16 @@ class ReservationRepository(private val dao: ReservationDao) {
         studentName: String,
         startHour: Int,
         endHour: Int
-    ) {
-        dao.insert(
-            ReservationEntity(
-                seatId = seat.id,
-                seatName = seat.name,
-                zoneName = zone.name,
-                studentName = studentName,
-                startHour = startHour,
-                endHour = endHour
-            )
+    ): Int = dao.insert(
+        ReservationEntity(
+            seatId = seat.id,
+            seatName = seat.name,
+            zoneName = zone.name,
+            studentName = studentName,
+            startHour = startHour,
+            endHour = endHour
         )
-    }
+    ).toInt()
 
     suspend fun updateReservation(reservation: Reservation) {
         val existing = dao.getById(reservation.id) ?: return
